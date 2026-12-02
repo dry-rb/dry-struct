@@ -9,7 +9,7 @@ and this project adheres to [Break Versioning](https://www.taoensso.com/break-ve
 
 ### Added
 
-- A boolean attribute defines a predicate: `attribute :valid, Types::Bool` gives `#valid?` as well as `#valid`. An existing method with that name is kept. (@leorseligmann)
+- A boolean attribute defines a predicate: `attribute :valid, Types::Bool` gives `#valid?` as well as `#valid`. An existing method with that name is kept. (@leorseligmann in #205)
 
 ### Changed
 
