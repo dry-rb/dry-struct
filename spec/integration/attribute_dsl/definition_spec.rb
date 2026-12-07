@@ -207,6 +207,60 @@ RSpec.describe Dry::Struct, method: ".attribute" do
     expect(struct.age).to eql("18 years old")
   end
 
+  context "with a boolean attribute" do
+    it "defines a predicate" do
+      class Test::Foo < Dry::Struct
+        attribute :valid, "strict.bool"
+        attribute :checked, "params.bool"
+        attribute :archived, Dry::Types["strict.bool"].default(false)
+        attribute :confirmed, Dry::Types["strict.bool"].optional
+        attribute? :reviewed, "strict.bool"
+      end
+
+      struct = Test::Foo.new(valid: true, checked: "0", confirmed: nil, reviewed: true)
+
+      expect(struct.valid?).to be(true)
+      expect(struct.checked?).to be(false)
+      expect(struct.archived?).to be(false)
+      expect(struct.confirmed?).to be_nil
+      expect(struct.reviewed?).to be(true)
+    end
+
+    it "defines a predicate for an attribute added after a subclass" do
+      class Test::Foo < Dry::Struct
+      end
+
+      class Test::Bar < Test::Foo
+      end
+
+      Test::Foo.attribute(:valid, "strict.bool")
+
+      expect(Test::Bar.new(valid: true).valid?).to be(true)
+    end
+
+    it "doesn't define a predicate if the method is present" do
+      class Test::Foo < Dry::Struct
+        def valid? = "checked"
+      end
+
+      Test::Foo.attribute(:valid, "strict.bool")
+
+      expect(Test::Foo.new(valid: false).valid?).to eql("checked")
+    end
+  end
+
+  it "doesn't define a predicate for a type that isn't boolean" do
+    class Test::Foo < Dry::Struct
+      attribute :name, "strict.string"
+      attribute :anything, "any"
+      attribute :accepted, "strict.true"
+    end
+
+    expect(Test::Foo.method_defined?(:name?)).to be(false)
+    expect(Test::Foo.method_defined?(:anything?)).to be(false)
+    expect(Test::Foo.method_defined?(:accepted?)).to be(false)
+  end
+
   context "attribute?" do
     it "defines omittable keys" do
       class Test::Foo < Dry::Struct
