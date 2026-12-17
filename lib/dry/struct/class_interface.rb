@@ -14,6 +14,9 @@ module Dry
       # Adds an attribute for this {Struct} with given `name` and `type`
       # and modifies {.schema} accordingly.
       #
+      # A boolean attribute also gets a predicate method named after it,
+      # unless a method with that name is already defined.
+      #
       # @param [Symbol] name name of the defined attribute
       # @param [Dry::Types::Type, nil] type or superclass of nested type
       # @return [Dry::Struct]
@@ -83,6 +86,15 @@ module Dry
       #   ruby.celebrities[0].pseudonym #=> 'Matz'
       #   ruby.celebrities[1].name #=> 'Aaron Patterson'
       #   ruby.celebrities[1].pseudonym #=> 'tenderlove'
+      #
+      # @example with a boolean attribute
+      #   class Answer < Dry::Struct
+      #     attribute :valid, Types::Bool
+      #   end
+      #
+      #   answer = Answer.new(valid: true)
+      #   answer.valid #=> true
+      #   answer.valid? #=> true
       def attribute(name, type = Undefined, &)
         attributes(name => build_type(name, type, &))
       end
@@ -177,6 +189,7 @@ module Dry
         schema schema.schema(new_schema)
 
         define_accessors(keys)
+        define_predicates(keys)
 
         @attribute_names = nil
 
@@ -463,6 +476,24 @@ module Dry
         end
       end
       private :define_accessors
+
+      # @api private
+      def define_predicates(keys)
+        keys.each do |key|
+          predicate = :"#{key}?"
+
+          if boolean_type?(schema.key(key)) && !method_defined?(predicate)
+            define_method(predicate) { @attributes[key] }
+          end
+        end
+      end
+      private :define_predicates
+
+      # @api private
+      # Types::Any takes true and false as well, so a type that takes any object is not boolean
+      private def boolean_type?(type)
+        type.primitive?(true) && type.primitive?(false) && !type.primitive?(::Object.new)
+      end
 
       # @api private
       private def valid_method_name?(key) = key.to_s.match?(/\A[a-zA-Z_]\w*\z/)
